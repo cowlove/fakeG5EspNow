@@ -8,6 +8,7 @@ static constexpr uint32_t REPORT_PERIOD_MS = 200;
 static constexpr size_t G5_REPORT_MAX_BYTES = 181;
 static constexpr size_t ESPNOW_PACKET_MAX_BYTES = 200;
 static constexpr uint8_t ESPNOW_CHANNEL = 1;
+static constexpr float FEET_PER_METER = 3.280839895f;
 
 // Production route/channel are intentional: TEST=1 makes synthetic logical
 // reports unambiguously rejectable by winglevlr while exercising the complete
@@ -60,8 +61,9 @@ static void sendReport(uint32_t nowMs) {
   const float phase = (nowMs % 60000U) / 60000.0f;
   const bool climbing = phase < 0.5f;
   const float legPhase = climbing ? phase * 2.0f : (phase - 0.5f) * 2.0f;
-  const float altitude = climbing ? 1000.0f + 2500.0f * legPhase
-                                  : 3500.0f - 2500.0f * legPhase;
+  const float altitudeFeet = climbing ? 1000.0f + 2500.0f * legPhase
+                                      : 3500.0f - 2500.0f * legPhase;
+  const float altitudeMeters = altitudeFeet / FEET_PER_METER;
   const float pitch = climbing ? 7.0f : -4.0f;
   const float ias = climbing ? 72.0f : 90.0f;
 
@@ -71,7 +73,7 @@ static void sendReport(uint32_t nowMs) {
       "TEST=1 Q=%08lX T=%08lX P=%.2f R=0.50 HDG=270.00 TRK=271.00 "
       "IAS=%.1f TAS=%.1f PALT=%.1f MODE=0 K=0,0,0,0,0,0\n",
       (unsigned long)sequence, (unsigned long)nowMs, pitch, ias, ias + 3.0f,
-      altitude);
+      altitudeMeters);
 
   if (length <= 0 || (size_t)length >= sizeof(report) ||
       (size_t)length > G5_REPORT_MAX_BYTES) {
